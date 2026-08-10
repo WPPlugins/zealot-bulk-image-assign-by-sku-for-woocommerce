@@ -4,7 +4,7 @@ Tags: woocommerce, product images, sku, bulk, gallery
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 0.10.1
+Stable tag: 0.10.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,6 +30,11 @@ It uses the same filename convention Amazon uses for bulk seller uploads:
 * `<sku>_main.jpg` -> the product's featured (main) image
 * `<sku>_1.jpg`, `<sku>_2.jpg` -> gallery images, in order
 * `<sku>.jpg` -> featured image (simple fallback)
+
+Matching is case-sensitive: `abc123_main.jpg` will not match a product whose SKU is `ABC123`. Copy
+the SKU exactly as it appears on the product. Only the SKU is strict, so `_main` and `_MAIN` mean the
+same thing. A file that misses on case is listed under "Unmatched images" after a scan rather than
+applied to a guess, so you can spot it and rename it.
 
 = Product variations =
 
@@ -100,7 +105,11 @@ this plugin is source: nothing else is generated, minified or obfuscated.
 
 == Changelog ==
 
+= 0.10.2 =
+* SKU matching is case-sensitive, and now says so. The naming guide above the Scan button, this readme and the documentation all state the rule and show an example, so a filename whose letter case does not match is something you can see and fix rather than something that quietly matches nothing.
+
 = 0.10.1 =
+* Fixed: SKU matching is now consistently case-sensitive. Two internal lookup paths disagreed with each other, so whether a filename whose letter case differed from the product's SKU matched at all depended on how the scan happened to run.
 * Fixed: disconnecting from the WPZealot service no longer discards this site's cloud identity. Reconnecting used to register the site as a brand new one, which needed its own subscription while the original stayed active and unreachable from Manage billing. Disconnect now revokes the stored key only, so reconnecting returns you to the same account and the same plan.
 
 = 0.10.0 =
