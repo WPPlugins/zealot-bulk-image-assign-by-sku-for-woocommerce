@@ -28,9 +28,13 @@ class Wpz_Pis_Admin {
 		return admin_url( 'admin.php?page=' . self::SLUG );
 	}
 
-	/** Add our submenu under the shared WPZealot hub. */
+	/**
+	 * Add our submenu under the shared WPZealot hub.
+	 *
+	 * The shared hub registers the parent on admin_menu priority 5. This runs at
+	 * the default 10, so the parent is always already there.
+	 */
 	public static function register_menu(): void {
-		wpzealot_register_parent_menu();
 		self::$page_hook = (string) add_submenu_page(
 			'wpzealot',
 			__( 'Bulk Image Assign by SKU', 'zealot-bulk-image-assign-by-sku-for-woocommerce' ),
@@ -41,12 +45,19 @@ class Wpz_Pis_Admin {
 		);
 	}
 
-	/** Self-register for the hub landing page listing. */
+	/**
+	 * Self-register for the hub landing page listing.
+	 *
+	 * The 'slug' is the WordPress.org slug, and it is what stops the hub
+	 * advertising this plugin back at someone who is already running it: the hub
+	 * carries a curated card for the same slug and drops it when it sees this.
+	 */
 	public static function register_app( array $apps ): array {
 		$apps[] = array(
 			'label'       => __( 'Bulk Image Assign by SKU', 'zealot-bulk-image-assign-by-sku-for-woocommerce' ),
 			'url'         => admin_url( 'admin.php?page=' . self::SLUG ),
 			'description' => __( 'Match media library images to products by SKU', 'zealot-bulk-image-assign-by-sku-for-woocommerce' ),
+			'slug'        => 'zealot-bulk-image-assign-by-sku-for-woocommerce',
 		);
 		return $apps;
 	}

@@ -4,7 +4,7 @@ Tags: woocommerce, product images, sku, bulk, gallery
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 0.10.2
+Stable tag: 0.10.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -104,6 +104,10 @@ this plugin is source: nothing else is generated, minified or obfuscated.
 2. Every proposed match shown with thumbnails before anything is written, split into ready to apply, already applied, and unmatched. Optional cloud resize, aspect and watermark sit below.
 
 == Changelog ==
+
+= 0.10.3 =
+* The WPZealot page is now a set of cards covering the apps you have and the ones you do not, rather than a plain list. Nothing about matching, scanning or applying images changes.
+* Fixed: on a site running several WPZealot plugins, which of them drew that page depended on the order they happened to load, so it could show only one app. The newest copy now always wins.
 
 = 0.10.2 =
 * SKU matching is case-sensitive, and now says so. The naming guide above the Scan button, this readme and the documentation all state the rule and show an example, so a filename whose letter case does not match is something you can see and fix rather than something that quietly matches nothing.
