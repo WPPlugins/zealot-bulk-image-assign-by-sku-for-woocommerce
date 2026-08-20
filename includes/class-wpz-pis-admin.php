@@ -202,9 +202,15 @@ class Wpz_Pis_Admin {
 				if ( null !== $status['resize_remaining'] ) {
 					printf(
 						/* translators: %d: number of image resize credits left on the current plan */
-						' ' . esc_html__( '%d resize credits remaining.', 'zealot-bulk-image-assign-by-sku-for-woocommerce' ),
+						' ' . esc_html__( '%d resize credits remaining this month.', 'zealot-bulk-image-assign-by-sku-for-woocommerce' ),
 						(int) $status['resize_remaining']
 					);
+				}
+				// The plan still reads Pro while Stripe retries a failed card, which
+				// is correct but would otherwise leave the merchant wondering why
+				// every cloud action is refused.
+				if ( in_array( $status['subscription_status'], array( 'past_due', 'unpaid' ), true ) ) {
+					echo ' <strong>' . esc_html__( 'Your last payment failed. Open the plugin page and choose Manage billing to update your card.', 'zealot-bulk-image-assign-by-sku-for-woocommerce' ) . '</strong>';
 				}
 				?>
 			</p>

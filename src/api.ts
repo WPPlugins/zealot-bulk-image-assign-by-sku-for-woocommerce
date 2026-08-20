@@ -76,6 +76,8 @@ export const cloud = (): CloudStatus =>
     features: [],
     can_resize: false,
     resize_remaining: null,
+    has_subscription: false,
+    subscription_status: 'active',
   }
 
 export const hasFeature = (f: string): boolean => cloud().features.includes(f)

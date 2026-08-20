@@ -75,6 +75,15 @@ export interface CloudStatus {
   features: string[]
   can_resize: boolean
   resize_remaining: number | null
+  /**
+   * Whether the store has a Stripe subscription at all, which is NOT the same
+   * as being on Pro: a card that failed leaves a live subscription on a store
+   * that cannot use Pro features. Anything offering an upgrade must read this,
+   * or it sends such a store to a second checkout.
+   */
+  has_subscription: boolean
+  /** Stripe's subscription status: active, trialing, past_due, canceled, ... */
+  subscription_status: string
 }
 
 export type WatermarkPosition =

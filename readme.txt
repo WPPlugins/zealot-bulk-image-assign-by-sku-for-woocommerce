@@ -2,9 +2,9 @@
 Contributors: wpzealot
 Tags: woocommerce, product images, sku, bulk, gallery
 Requires at least: 6.2
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.10.3
+Stable tag: 0.10.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -104,6 +104,12 @@ this plugin is source: nothing else is generated, minified or obfuscated.
 2. Every proposed match shown with thumbnails before anything is written, split into ready to apply, already applied, and unmatched. Optional cloud resize, aspect and watermark sit below.
 
 == Changelog ==
+
+= 0.10.4 =
+* Resize credits are now genuinely monthly. The allowance resets on the 1st of each month, and the plugin page says how many are left for the current month.
+* Fixed: if a payment failed, the plugin showed the site as being on the free plan and offered to upgrade it. Following that offer started a second subscription alongside the one that was already there. A site with a subscription is now always offered Manage billing instead, and a store can no longer end up paying twice.
+* Fixed: a subscription could be moved to the free plan if it was on a price the service did not recognise, for example after a promotional price was introduced. An active subscription now keeps its plan.
+* Fixed: saving SFTP details, or a scheduled run finishing, could overwrite the plan and billing details recorded for the site. Each of these now writes only its own settings.
 
 = 0.10.3 =
 * The WPZealot page is now a set of cards covering the apps you have and the ones you do not, rather than a plain list. Nothing about matching, scanning or applying images changes.

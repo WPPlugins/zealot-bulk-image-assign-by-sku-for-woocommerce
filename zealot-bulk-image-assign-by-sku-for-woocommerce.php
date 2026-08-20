@@ -3,7 +3,7 @@
  * Plugin Name: Zealot Bulk Image Assign by SKU for WooCommerce
  * Plugin URI:  https://wpzealot.com/docs/product-images-by-sku/
  * Description: Bulk-match media library images to WooCommerce products by SKU. Name files <sku>_main.jpg and <sku>_1.jpg (the Amazon convention), scan, preview, and assign featured + gallery images at any scale.
- * Version:     0.10.3
+ * Version:     0.10.4
  * Author:      WPZealot
  * Author URI:  https://wpzealot.com
  * License:     GPL-2.0-or-later
@@ -19,7 +19,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WPZ_PIS_VERSION', '0.10.3' );
+define( 'WPZ_PIS_VERSION', '0.10.4' );
 define( 'WPZ_PIS_PLUGIN_FILE', __FILE__ );
 define( 'WPZ_PIS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPZ_PIS_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

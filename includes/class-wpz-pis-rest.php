@@ -326,9 +326,13 @@ class Wpz_Pis_Rest {
 	 * can't be bypassed by calling the endpoint directly.
 	 */
 	public static function optimize( WP_REST_Request $request ) {
-		$cloud = new Wpz_Pis_Cloud();
-		if ( ! $cloud->can_resize() ) {
-			return new WP_Error( 'wpz_pis_no_resize', 'Image resizing is not available on your plan.', array( 'status' => 403 ) );
+		$cloud  = new Wpz_Pis_Cloud();
+		$status = $cloud->status();
+		if ( empty( $status['can_resize'] ) ) {
+			// 402 rather than 403: the cloud answers the same way, and the two
+			// states that are not "wrong plan" (a failed card, a spent monthly
+			// allowance) are both payment matters the merchant can fix.
+			return new WP_Error( 'wpz_pis_no_resize', Wpz_Pis_Cloud::resize_blocked_reason( $status ), array( 'status' => 402 ) );
 		}
 		$ids = array_values( array_filter( array_map( 'intval', (array) $request->get_param( 'attachment_ids' ) ) ) );
 		if ( empty( $ids ) ) {

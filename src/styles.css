@@ -308,6 +308,13 @@
   border-radius: 4px;
 }
 
+/* Inline variant, for the places an upsell turns into Manage billing. */
+.wpz-pis-billing.is-small {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 4px;
+}
+
 /* Secondary: "Manage billing" is a utility action, not a sell. */
 .wpz-pis-billing,
 .wpz-pis-billing:hover,

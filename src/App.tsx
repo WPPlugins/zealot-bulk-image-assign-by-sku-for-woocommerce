@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, cloud, hasFeature, pickMedia } from './api'
 import type {
+  CloudStatus,
   Match,
   ProductPlan,
   RunSummary,
@@ -1682,7 +1683,7 @@ function OptimizePanel({ scan, selected }: { scan: ScanResult; selected: Set<num
               ))}
             </span>
           )}
-          {c.plan === 'pro' && (
+          {c.has_subscription && (
             <span style={{ marginLeft: '.6em' }}>
               <ManageBillingButton />
             </span>
@@ -1691,9 +1692,7 @@ function OptimizePanel({ scan, selected }: { scan: ScanResult; selected: Set<num
       ) : (
         <p>
           <span className="wpz-pis-muted" style={{ marginRight: '.6em' }}>
-            {c.connected
-              ? 'Image resizing, URL and SFTP import, and scheduled runs are Pro features.'
-              : 'Connect to the WPZealot cloud (below), then upgrade to enable resizing.'}
+            {cloudBlockedReason(c)}
           </span>
           {c.connected && <UpgradeButton />}
         </p>
@@ -1912,7 +1911,34 @@ function RunsPanel({
   )
 }
 
-/** Redirect to Stripe Checkout for the Pro upgrade. */
+/**
+ * Why the cloud features are unavailable, in the store's own terms.
+ *
+ * A store that has a subscription and still cannot resize has not failed to
+ * upgrade: its card failed, or it has spent the month. Telling it that resizing
+ * "is a Pro feature" is both wrong and the first step towards a second
+ * subscription.
+ */
+function cloudBlockedReason(c: CloudStatus): string {
+  if (!c.connected) return 'Connect to the WPZealot cloud (below), then upgrade to enable resizing.'
+  if (c.subscription_status === 'past_due' || c.subscription_status === 'unpaid') {
+    return 'Your last payment failed. Update your card to keep using resizing and the other Pro features.'
+  }
+  if (c.has_subscription && c.resize_remaining === 0) {
+    return 'You have used every resize credit on your plan this month. Your allowance resets on the 1st.'
+  }
+  return 'Image resizing, URL and SFTP import, and scheduled runs are Pro features.'
+}
+
+/**
+ * Redirect to Stripe Checkout for the Pro upgrade.
+ *
+ * A store that ALREADY has a subscription gets Manage billing instead, wherever
+ * this button appears. The cloud refuses a second checkout with a 409, so the
+ * upgrade path is a dead end for those stores, and it is the exact path that
+ * once left one shop paying for two subscriptions at the same time. Deciding it
+ * here rather than at each call site means a new upsell cannot reintroduce that.
+ */
 function UpgradeButton({
   label = '⬆ Upgrade to Pro',
   small = false,
@@ -1921,6 +1947,7 @@ function UpgradeButton({
   small?: boolean
 }) {
   const [busy, setBusy] = useState(false)
+  const hasSubscription = cloud().has_subscription
 
   // Checkout is a signed cloud call, so it needs a paired site: the cloud has
   // to know which store the subscription belongs to. Unpaired, the request is
@@ -1947,6 +1974,8 @@ function UpgradeButton({
     }
   }
 
+  if (hasSubscription) return <ManageBillingButton small={small} />
+
   return (
     <button
       className={`wpz-pis-upgrade${small ? ' is-small' : ''}`}
@@ -1959,8 +1988,8 @@ function UpgradeButton({
   )
 }
 
-/** Open the Stripe Customer Portal (Pro sites). */
-function ManageBillingButton() {
+/** Open the Stripe Customer Portal (any store with a subscription, failed card included). */
+function ManageBillingButton({ small = false }: { small?: boolean }) {
   const [busy, setBusy] = useState(false)
   const go = async () => {
     setBusy(true)
@@ -1973,7 +2002,7 @@ function ManageBillingButton() {
     }
   }
   return (
-    <button className="wpz-pis-billing" disabled={busy} onClick={go}>
+    <button className={`wpz-pis-billing${small ? ' is-small' : ''}`} disabled={busy} onClick={go}>
       {busy ? 'Opening…' : '💳 Manage billing'}
     </button>
   )

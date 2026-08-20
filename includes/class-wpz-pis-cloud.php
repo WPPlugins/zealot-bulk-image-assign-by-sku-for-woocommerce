@@ -85,6 +85,13 @@ class Wpz_Pis_Cloud {
 		if ( 'free' === $plan || '' === $plan ) {
 			return false;
 		}
+		// A subscription Stripe is still trying to collect on keeps its plan, so
+		// the plan alone no longer answers this. Without the status check the UI
+		// would offer a store with a failed card a button the cloud then 402s.
+		$sub_status = (string) ( $entitlements['subscriptionStatus'] ?? 'active' );
+		if ( 'past_due' === $sub_status || 'unpaid' === $sub_status ) {
+			return false;
+		}
 		$features = (array) ( $entitlements['features'] ?? array() );
 		if ( ! empty( $features ) && ! in_array( 'resize', $features, true ) ) {
 			return false;
@@ -94,6 +101,27 @@ class Wpz_Pis_Cloud {
 			return (int) $entitlements['resize_remaining'] > 0;
 		}
 		return true;
+	}
+
+	/**
+	 * Why resizing is unavailable, in the merchant's own terms.
+	 *
+	 * plan_allows_resize() answers three different situations with one false:
+	 * never subscribed, card failed, allowance spent. Reporting all three as
+	 * "not available on your plan" sends two of them looking for an upgrade
+	 * they already have, and one of those paths starts a second subscription.
+	 *
+	 * @param array $status A status() payload.
+	 */
+	public static function resize_blocked_reason( array $status ): string {
+		$sub_status = (string) ( $status['subscription_status'] ?? 'active' );
+		if ( 'past_due' === $sub_status || 'unpaid' === $sub_status ) {
+			return __( 'Your last payment failed. Update your card under Manage billing to keep using image resizing.', 'zealot-bulk-image-assign-by-sku-for-woocommerce' );
+		}
+		if ( ! empty( $status['has_subscription'] ) && 0 === (int) ( $status['resize_remaining'] ?? -1 ) ) {
+			return __( 'You have used every resize credit on your plan this month. Your allowance resets on the 1st.', 'zealot-bulk-image-assign-by-sku-for-woocommerce' );
+		}
+		return __( 'Image resizing is not included in your plan.', 'zealot-bulk-image-assign-by-sku-for-woocommerce' );
 	}
 
 	// --- Connection state -----------------------------------------------------
@@ -143,11 +171,17 @@ class Wpz_Pis_Cloud {
 	public function status(): array {
 		$ent = $this->entitlements();
 		return array(
-			'connected'        => self::is_connected(),
-			'plan'             => (string) ( $ent['plan'] ?? 'free' ),
-			'features'         => array_values( (array) ( $ent['features'] ?? array() ) ),
-			'can_resize'       => self::plan_allows_resize( $ent ),
-			'resize_remaining' => isset( $ent['resize_remaining'] ) ? (int) $ent['resize_remaining'] : null,
+			'connected'           => self::is_connected(),
+			'plan'                => (string) ( $ent['plan'] ?? 'free' ),
+			'features'            => array_values( (array) ( $ent['features'] ?? array() ) ),
+			'can_resize'          => self::plan_allows_resize( $ent ),
+			'resize_remaining'    => isset( $ent['resize_remaining'] ) ? (int) $ent['resize_remaining'] : null,
+			// Whether a subscription exists at all, which is not the same as
+			// being on Pro. The UI needs both: a store whose card failed has a
+			// subscription and no Pro access, and must be sent to the billing
+			// portal rather than to a second checkout.
+			'has_subscription'    => (bool) ( $ent['hasSubscription'] ?? false ),
+			'subscription_status' => (string) ( $ent['subscriptionStatus'] ?? 'active' ),
 		);
 	}
 
