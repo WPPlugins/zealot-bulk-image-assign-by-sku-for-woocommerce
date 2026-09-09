@@ -55,7 +55,7 @@ defined( 'ABSPATH' ) || exit;
 
 class Menu {
 
-	const VERSION   = '2.0.0';
+	const VERSION   = '2.0.1';
 	const MENU_SLUG = 'wpzealot';
 
 	/** Directory lookups are slow and rate limited, so cache hard. */
@@ -139,7 +139,19 @@ class Menu {
 		// so there is no nonce for this file to mint or manage.
 		wp_enqueue_script( 'updates' );
 
-		wp_add_inline_style( 'common', self::css() );
+		// Attached to list-tables, not common, because list-tables.css is where
+		// core styles .plugin-card, the class every card here borrows (see
+		// render_card()). When wp-admin's stylesheet concatenation is on, inline
+		// styles print after the whole bundle and the handle does not matter.
+		// When it is off, an inline style prints right after its own handle, and
+		// common comes before list-tables, so core's card width and overflow
+		// landed AFTER this CSS and won: every card collapsed to a third of its
+		// column with its title clipped. Jetpack's Site Accelerator (the
+		// photon-cdn module) switches concatenation off site-wide so each core
+		// file can be served from c0.wp.com, which is common enough that this
+		// was found on a real site. The selectors in css() also outrank core's
+		// on specificity, so the handle is belt and the selectors are braces.
+		wp_add_inline_style( 'list-tables', self::css() );
 		wp_add_inline_script( 'updates', self::js() );
 	}
 
@@ -351,6 +363,9 @@ class Menu {
 	 * the button to Activate itself, so matching its markup means the success,
 	 * error and progress states are handled by core rather than reimplemented.
 	 *
+	 * Core also styles that class, so the layout rules in css() carry two classes
+	 * and are attached to list-tables in enqueue(); the reasons are there.
+	 *
 	 * @param array  $app   Card data.
 	 * @param string $state active|inactive|uninstalled
 	 */
@@ -483,12 +498,15 @@ class Menu {
 .wpz-hub-logo { max-width: 200px; height: auto; margin: 12px 0; display: block; }
 .wpz-hub h2 { margin: 2em 0 .6em; font-size: 1.1em; }
 .wpz-hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-.wpz-hub-card { display: flex; flex-direction: column; margin: 0; padding: 18px 20px; width: auto;
+/* Two classes on purpose: core styles .plugin-card at one class (width, float,
+   overflow, radius) and this must win whatever order the stylesheets print in. */
+.wpz-hub .wpz-hub-card { display: flex; flex-direction: column; float: none; margin: 0; padding: 18px 20px;
+	width: auto; overflow: visible; box-sizing: border-box;
 	background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; box-shadow: none; }
 .wpz-hub-card-head { display: flex; align-items: center; gap: 12px; }
 .wpz-hub-icon { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 4px; object-fit: contain; }
 .wpz-hub-icon-blank { background: #f0f0f1; display: inline-block; }
-.wpz-hub-card h3 { margin: 0; font-size: 1.05em; line-height: 1.4; }
+.wpz-hub .wpz-hub-card h3 { margin: 0; font-size: 1.05em; line-height: 1.4; }
 .wpz-hub-desc { color: #50575e; margin: 12px 0 0; flex: 1 1 auto; }
 .wpz-hub-card-foot { display: flex; align-items: center; justify-content: space-between;
 	gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #f0f0f1; flex-wrap: wrap; }
