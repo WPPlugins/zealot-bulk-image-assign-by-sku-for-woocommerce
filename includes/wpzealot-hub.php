@@ -55,7 +55,7 @@ defined( 'ABSPATH' ) || exit;
 
 class Menu {
 
-	const VERSION   = '2.0.1';
+	const VERSION   = '2.0.2';
 	const MENU_SLUG = 'wpzealot';
 
 	/** Directory lookups are slow and rate limited, so cache hard. */
@@ -195,7 +195,7 @@ class Menu {
 	}
 
 	/**
-	 * Directory metadata for the curated slugs: icons, descriptions, install counts.
+	 * Directory metadata for the curated slugs: names, descriptions, install counts.
 	 *
 	 * Cached hard and never allowed to block the page. A failed lookup caches a
 	 * negative result briefly so a directory outage does not mean an HTTP
@@ -222,7 +222,7 @@ class Menu {
 				array(
 					'slug'   => $slug,
 					'fields' => array(
-						'icons'             => true,
+						'icons'             => false,
 						'short_description' => true,
 						'active_installs'   => true,
 						'sections'          => false,
@@ -239,12 +239,9 @@ class Menu {
 				continue;
 			}
 
-			$icons = isset( $response->icons ) && is_array( $response->icons ) ? $response->icons : array();
-
 			$info[ $slug ] = array(
 				'name'        => isset( $response->name ) ? (string) $response->name : '',
 				'description' => isset( $response->short_description ) ? (string) $response->short_description : '',
-				'icon'        => isset( $icons['2x'] ) ? $icons['2x'] : ( isset( $icons['1x'] ) ? $icons['1x'] : ( isset( $icons['svg'] ) ? $icons['svg'] : '' ) ),
 				'installs'    => isset( $response->active_installs ) ? (int) $response->active_installs : 0,
 				'version'     => isset( $response->version ) ? (string) $response->version : '',
 			);
@@ -280,7 +277,6 @@ class Menu {
 				'description' => isset( $app['description'] ) ? $app['description'] : '',
 				'url'         => isset( $app['url'] ) ? $app['url'] : '',
 				'slug'        => isset( $app['slug'] ) ? $app['slug'] : '',
-				'icon'        => isset( $app['icon'] ) ? $app['icon'] : '',
 			);
 		}
 
@@ -303,7 +299,6 @@ class Menu {
 				'file'        => $file,
 				'name'        => ! empty( $info[ $slug ]['name'] ) ? $info[ $slug ]['name'] : $fallback['name'],
 				'description' => ! empty( $info[ $slug ]['description'] ) ? $info[ $slug ]['description'] : $fallback['description'],
-				'icon'        => isset( $info[ $slug ]['icon'] ) ? $info[ $slug ]['icon'] : '',
 				'installs'    => isset( $info[ $slug ]['installs'] ) ? $info[ $slug ]['installs'] : 0,
 			);
 
@@ -380,12 +375,9 @@ class Menu {
 
 		echo '<div class="wpz-hub-card-head">';
 
-		if ( ! empty( $app['icon'] ) ) {
-			printf( '<img src="%s" alt="" class="wpz-hub-icon" />', esc_url( $app['icon'] ) );
-		} else {
-			echo '<span class="wpz-hub-icon wpz-hub-icon-blank" aria-hidden="true"></span>';
-		}
-
+		// No plugin icons, on purpose (2.0.2): directory icons come from ps.w.org
+		// and plugins not yet in the directory have none, so cards showed empty
+		// grey boxes. Name and description are enough.
 		echo '<h3>';
 		if ( 'active' === $state && ! empty( $app['url'] ) ) {
 			printf( '<a href="%s">%s</a>', esc_url( $app['url'] ), esc_html( $name ) );
@@ -504,8 +496,6 @@ class Menu {
 	width: auto; overflow: visible; box-sizing: border-box;
 	background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; box-shadow: none; }
 .wpz-hub-card-head { display: flex; align-items: center; gap: 12px; }
-.wpz-hub-icon { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 4px; object-fit: contain; }
-.wpz-hub-icon-blank { background: #f0f0f1; display: inline-block; }
 .wpz-hub .wpz-hub-card h3 { margin: 0; font-size: 1.05em; line-height: 1.4; }
 .wpz-hub-desc { color: #50575e; margin: 12px 0 0; flex: 1 1 auto; }
 .wpz-hub-card-foot { display: flex; align-items: center; justify-content: space-between;

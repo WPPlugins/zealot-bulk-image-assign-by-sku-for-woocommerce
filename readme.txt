@@ -2,9 +2,9 @@
 Contributors: wpzealot
 Tags: woocommerce, product images, sku, bulk, gallery
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.10.5
+Stable tag: 0.10.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -104,6 +104,9 @@ this plugin is source: nothing else is generated, minified or obfuscated.
 2. Every proposed match shown with thumbnails before anything is written, split into ready to apply, already applied, and unmatched. Optional cloud resize, aspect and watermark sit below.
 
 == Changelog ==
+
+= 0.10.6 =
+* Changed: the WPZealot page shows its plugin cards without icons, which could appear as empty grey boxes. Nothing about matching, scanning or applying images changes.
 
 = 0.10.5 =
 * Fixed: the WPZealot page could draw its cards at a third of their proper width with the titles cut off. It happened on sites where something switches off WordPress's admin stylesheet bundling, most often Jetpack's Site Accelerator, and WordPress 7.1 made the clipping visible. Nothing about matching, scanning or applying images changes.
