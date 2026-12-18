@@ -123,6 +123,19 @@
   margin-top: 24px;
 }
 
+.wpz-pis-run-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.wpz-pis-runs-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
 .wpz-pis-tabs {
   display: flex;
   gap: 4px;

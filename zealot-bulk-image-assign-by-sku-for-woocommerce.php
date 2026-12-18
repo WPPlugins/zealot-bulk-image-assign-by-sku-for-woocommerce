@@ -3,7 +3,7 @@
  * Plugin Name: Zealot Bulk Image Assign by SKU for WooCommerce
  * Plugin URI:  https://wpzealot.com/docs/product-images-by-sku/
  * Description: Bulk-match media library images to WooCommerce products by SKU. Name files <sku>_main.jpg and <sku>_1.jpg (the Amazon convention), scan, preview, and assign featured + gallery images at any scale.
- * Version:     0.10.6
+ * Version:     0.11.1
  * Author:      WPZealot
  * Author URI:  https://wpzealot.com
  * License:     GPL-2.0-or-later
@@ -19,7 +19,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WPZ_PIS_VERSION', '0.10.6' );
+define( 'WPZ_PIS_VERSION', '0.11.1' );
 define( 'WPZ_PIS_PLUGIN_FILE', __FILE__ );
 define( 'WPZ_PIS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPZ_PIS_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -42,7 +42,7 @@ if ( ! defined( 'WPZ_PIS_CLOUD_URL' ) ) {
 // Shared WPZealot hub menu. The loader boots the newest copy present on the
 // site, so a stale sibling can no longer shadow this one.
 require_once WPZ_PIS_PLUGIN_DIR . 'includes/wpzealot-hub-loader.php';
-\WPZealot\Hub\Loader::register( '2.0.2', WPZ_PIS_PLUGIN_DIR . 'includes/wpzealot-hub.php' );
+\WPZealot\Hub\Loader::register( '2.0.3', WPZ_PIS_PLUGIN_DIR . 'includes/wpzealot-hub.php' );
 
 require_once WPZ_PIS_PLUGIN_DIR . 'includes/class-wpz-pis-normalizer.php';
 require_once WPZ_PIS_PLUGIN_DIR . 'includes/class-wpz-pis-resolver.php';
@@ -86,11 +86,40 @@ function wpz_pis_activate() {
 }
 register_activation_hook( __FILE__, 'wpz_pis_activate' );
 
+/** Deactivation: stop the optional daily history clean-up (admin_init restores it). */
+function wpz_pis_deactivate() {
+	Wpz_Pis_Rollback::unschedule();
+}
+register_deactivation_hook( __FILE__, 'wpz_pis_deactivate' );
+
+/**
+ * One-time steps for sites updating in place, where the activation hook never
+ * runs. Compares the stored version, so each step runs once per site.
+ */
+function wpz_pis_maybe_upgrade() {
+	$from = (string) get_option( 'wpz_pis_db_version', '' );
+	if ( '' === $from || version_compare( $from, WPZ_PIS_VERSION, '>=' ) ) {
+		return;
+	}
+	if ( version_compare( $from, '0.11.0', '<' ) ) {
+		// Before 0.11.0 every run left a progress record in wp_options forever.
+		// Clear them in the background: an old store can hold thousands.
+		if ( function_exists( 'as_enqueue_async_action' ) ) {
+			as_enqueue_async_action( Wpz_Pis_Rollback::PURGE_HOOK, array(), Wpz_Pis_Queue::GROUP );
+		} else {
+			Wpz_Pis_Rollback::purge_orphan_progress();
+		}
+	}
+	update_option( 'wpz_pis_db_version', WPZ_PIS_VERSION, false );
+}
+add_action( 'admin_init', 'wpz_pis_maybe_upgrade' );
+
 add_action( 'init', array( 'Wpz_Pis_Admin', 'init' ) );
 add_action( 'rest_api_init', array( 'Wpz_Pis_Rest', 'register_routes' ) );
 Wpz_Pis_Upload_Capture::init();
 Wpz_Pis_Index::init();
 Wpz_Pis_Queue::init();
+Wpz_Pis_Rollback::init();
 
 /** WooCommerce is required for every match/apply path; degrade loudly, not fatally. */
 function wpz_pis_wc_active(): bool {

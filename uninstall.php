@@ -25,6 +25,16 @@ delete_option( 'wpz_pis_settings' );
 delete_option( 'wpz_pis_plan_cache' );
 delete_option( 'wpz_pis_auto_enabled' );
 delete_option( 'wpz_pis_auto_last' );
+delete_option( 'wpz_pis_history_days' );
+
+// One progress record per apply run. Before 0.11.0 nothing removed them.
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- no core API deletes options by prefix; the value is prepared.
+$wpdb->query(
+	$wpdb->prepare(
+		"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+		$wpdb->esc_like( 'wpz_pis_run_' ) . '%'
+	)
+);
 
 // SFTP source. The secret holds a supplier's password or private key, so this
 // one is not merely tidiness: deleting the plugin has to take the credential
@@ -36,6 +46,8 @@ delete_option( 'wpz_pis_sftp_state' );
 if ( function_exists( 'as_unschedule_all_actions' ) ) {
 	as_unschedule_all_actions( 'wpz_pis_auto_sweep', array(), 'wpz-pis' );
 	as_unschedule_all_actions( 'wpz_pis_sftp_sync', array(), 'wpz-pis' );
+	as_unschedule_all_actions( 'wpz_pis_prune_runs', array(), 'wpz-pis' );
+	as_unschedule_all_actions( 'wpz_pis_purge_progress', array(), 'wpz-pis' );
 }
 
 // Our post meta (import bookkeeping + optimizer backups).

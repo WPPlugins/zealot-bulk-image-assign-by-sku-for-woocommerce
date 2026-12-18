@@ -55,7 +55,7 @@ defined( 'ABSPATH' ) || exit;
 
 class Menu {
 
-	const VERSION   = '2.0.2';
+	const VERSION   = '2.0.3';
 	const MENU_SLUG = 'wpzealot';
 
 	/** Directory lookups are slow and rate limited, so cache hard. */
@@ -82,6 +82,10 @@ class Menu {
 			'zealot-bulk-image-assign-by-sku-for-woocommerce' => array(
 				'name'        => __( 'Bulk Image Assign by SKU', 'zealot-bulk-image-assign-by-sku-for-woocommerce' ),
 				'description' => __( 'Match media library images to products by SKU. Name files sku_main.jpg, scan, preview, then assign featured and gallery images at any scale.', 'zealot-bulk-image-assign-by-sku-for-woocommerce' ),
+			),
+			'zealot-cashback-rewards-for-woocommerce'         => array(
+				'name'        => __( 'Cashback Rewards', 'zealot-bulk-image-assign-by-sku-for-woocommerce' ),
+				'description' => __( 'Cashback in real money, not points. Customers earn a percentage of every order to the cent and spend any amount of it at checkout.', 'zealot-bulk-image-assign-by-sku-for-woocommerce' ),
 			),
 		);
 	}

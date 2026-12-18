@@ -56,6 +56,10 @@ export function App() {
   const [runs, setRuns] = useState<RunSummary[]>([])
   // Server-side cap on the runs list, echoed back by /runs.
   const [runsLimit, setRunsLimit] = useState(0)
+  // Every run held, not just the ones listed, so "Delete all" names the truth.
+  const [runsTotal, setRunsTotal] = useState(0)
+  // "Keep run history for", in days; 0 = forever.
+  const [historyDays, setHistoryDays] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const upgrade = useUpgradeConfirmation()
 
@@ -65,6 +69,8 @@ export function App() {
       .then((r) => {
         setRuns(r.runs)
         setRunsLimit(r.limit)
+        setRunsTotal(r.total ?? r.runs.length)
+        setHistoryDays(r.history_days ?? 0)
       })
       .catch(() => {})
   }, [])
@@ -186,6 +192,73 @@ export function App() {
     [runId, loadRuns],
   )
 
+  const doDeleteRun = useCallback(
+    async (id: string) => {
+      if (
+        !window.confirm(
+          'Delete this run from the list? Your products keep their current images, but you will no longer be able to undo this run.',
+        )
+      )
+        return
+      setError(null)
+      try {
+        await api.deleteRun(id)
+        // The "Undo this run" button on the Done screen would now undo nothing.
+        if (id === runId) setRunId(null)
+      } catch (e) {
+        setError((e as Error).message)
+      }
+      loadRuns()
+    },
+    [runId, loadRuns],
+  )
+
+  const doDeleteAll = useCallback(async () => {
+    const n = runsTotal
+    if (
+      !window.confirm(
+        n === 1
+          ? 'Delete the only run in the history? Your products keep their current images, but it can no longer be undone.'
+          : `Delete all ${n} runs? Your products keep their current images, but none of these runs can be undone afterwards.`,
+      )
+    )
+      return
+    setError(null)
+    try {
+      const r = await api.deleteAllRuns()
+      setRunId(null)
+      if (r.skipped > 0) {
+        setError(
+          `${r.skipped} run${r.skipped === 1 ? ' is' : 's are'} still applying and ${r.skipped === 1 ? 'was' : 'were'} kept. Delete ${r.skipped === 1 ? 'it' : 'them'} when finished.`,
+        )
+      }
+    } catch (e) {
+      setError((e as Error).message)
+    }
+    loadRuns()
+  }, [runsTotal, loadRuns])
+
+  const doSetHistoryDays = useCallback(async (days: number) => {
+    setError(null)
+    try {
+      const r = await api.setHistoryDays(days)
+      setHistoryDays(r.history_days)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }, [])
+
+  const history: RunHistory = {
+    runs,
+    limit: runsLimit,
+    total: runsTotal,
+    historyDays,
+    onRollback: doRollback,
+    onDelete: doDeleteRun,
+    onDeleteAll: doDeleteAll,
+    onHistoryDays: doSetHistoryDays,
+  }
+
   return (
     <div className="wpz-pis">
       {error && (
@@ -212,7 +285,7 @@ export function App() {
           <button className="button button-primary button-hero" onClick={doScan}>
             Scan media library
           </button>
-          <RunsPanel runs={runs} limit={runsLimit} onRollback={doRollback} />
+          <RunsPanel {...history} />
         </section>
       )}
 
@@ -261,7 +334,7 @@ export function App() {
               Go back
             </button>
           </p>
-          <RunsPanel runs={runs} limit={runsLimit} onRollback={doRollback} />
+          <RunsPanel {...history} />
         </section>
       )}
     </div>
@@ -1867,23 +1940,54 @@ function ProgressBar({ done, total }: { done: number; total: number }) {
   )
 }
 
+interface RunHistory {
+  runs: RunSummary[]
+  limit: number
+  total: number
+  historyDays: number
+  onRollback: (id: string) => void
+  onDelete: (id: string) => void
+  onDeleteAll: () => void
+  onHistoryDays: (days: number) => void
+}
+
+/** Choices for "Keep run history for", in days. Must match the PHP list. */
+const HISTORY_DAY_CHOICES: { days: number; label: string }[] = [
+  { days: 0, label: 'Forever' },
+  { days: 30, label: '30 days' },
+  { days: 90, label: '90 days' },
+  { days: 180, label: '180 days' },
+]
+
+/**
+ * The run history, which is also the undo store.
+ *
+ * Undo and Delete both take a run off this list, and they do opposite things to
+ * the catalogue: Undo puts the previous images back, Delete keeps the current
+ * ones and gives up the chance to undo. Every label and confirm here has to
+ * keep that difference plain.
+ */
 function RunsPanel({
   runs,
   limit,
+  total,
+  historyDays,
   onRollback,
-}: {
-  runs: RunSummary[]
-  limit: number
-  onRollback: (id: string) => void
-}) {
+  onDelete,
+  onDeleteAll,
+  onHistoryDays,
+}: RunHistory) {
   if (!runs.length) return null
+  const capped = limit > 0 && runs.length >= limit
   return (
     <div className="wpz-pis-runs">
       {/* Name the cap only when we are actually at it: on a site with three
           runs, "the 20 most recent" invites the reader to wonder what happened
           to the other seventeen. */}
       <h3>
-        {limit > 0 && runs.length >= limit ? `Your ${limit} most recent runs` : 'Recent runs'}
+        {capped
+          ? `Your ${limit} most recent runs${total > runs.length ? ` (${total} in total)` : ''}`
+          : 'Recent runs'}
       </h3>
       <table className="wp-list-table widefat striped">
         <thead>
@@ -1898,15 +2002,47 @@ function RunsPanel({
             <tr key={r.run_id}>
               <td>{r.created_at} UTC</td>
               <td>{r.products}</td>
-              <td>
-                <button className="button button-small" onClick={() => onRollback(r.run_id)}>
+              <td className="wpz-pis-run-actions">
+                <button
+                  className="button button-small"
+                  onClick={() => onRollback(r.run_id)}
+                  title="Put back the images these products had before this run"
+                >
                   Undo
+                </button>{' '}
+                <button
+                  className="button button-small button-link-delete"
+                  onClick={() => onDelete(r.run_id)}
+                  title="Remove from this list. Products keep their current images."
+                >
+                  Delete
                 </button>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      <div className="wpz-pis-runs-footer">
+        <label>
+          Keep run history for{' '}
+          <select value={historyDays} onChange={(e) => onHistoryDays(Number(e.target.value))}>
+            {HISTORY_DAY_CHOICES.map((c) => (
+              <option key={c.days} value={c.days}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="button-link button-link-delete" onClick={onDeleteAll}>
+          Delete all
+        </button>
+      </div>
+      <p className="wpz-pis-muted">
+        Deleting a run keeps your product images as they are. It only removes the run from this
+        list, and that run can no longer be undone.
+        {historyDays > 0 &&
+          ` Runs older than ${historyDays} days are deleted automatically, once a day.`}
+      </p>
     </div>
   )
 }

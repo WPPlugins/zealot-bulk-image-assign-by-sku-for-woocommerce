@@ -4,7 +4,7 @@ Tags: woocommerce, product images, sku, bulk, gallery
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.10.6
+Stable tag: 0.11.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,6 +50,7 @@ shots on the parent product, whose gallery does show them.
 * **Rename-proof matching**: survives WordPress's own `-scaled`, `-768x1024`, and duplicate `-1` filename changes, and records each image's original upload name so later optimization (Imagify, ShortPixel, Smush, EWWW) never breaks a match.
 * **Preview before applying**: see every proposed match and deselect any before anything is written.
 * **One-click rollback**: revert a completed run.
+* **Run history you control**: delete a run from the history, or all of them, without changing any product image, or keep history for 30, 90 or 180 days and let older runs clear themselves. A deleted run can no longer be undone.
 * **Import straight from your supplier**: have the WPZealot service pull images from a URL list, or from your supplier's SFTP folder (Pro).
 * **Optional image resizing/optimization**: offload resize + compression to the WPZealot cloud (Pro).
 
@@ -104,6 +105,16 @@ this plugin is source: nothing else is generated, minified or obfuscated.
 2. Every proposed match shown with thumbnails before anything is written, split into ready to apply, already applied, and unmatched. Optional cloud resize, aspect and watermark sit below.
 
 == Changelog ==
+
+= 0.11.1 =
+* The plugin's admin screen now uses the copy of React that comes with WordPress instead of bundling its own, so it keeps working as WordPress updates React. The screen's script is about a sixth of its old size. Nothing about matching, scanning or applying images changes.
+* The WPZealot page now includes Cashback Rewards among the WPZealot apps.
+
+= 0.11.0 =
+* New: delete runs from the run history. Each run has a Delete button next to Undo, and Delete all clears the whole list. Your product images stay exactly as they are; the run simply leaves the list and can no longer be undone.
+* New: "Keep run history for" setting (Forever, 30, 90 or 180 days). Forever is the default, so nothing is removed unless you choose a period. Runs still applying are never deleted.
+* The run list now says how many runs are stored in total when it shows only the most recent 20.
+* Fixed: every apply run left a small progress record in the options table that was never removed, not even when the plugin was deleted. They are now cleared after each run is undone or deleted, existing ones are removed once in the background after updating, and uninstalling removes any that remain.
 
 = 0.10.6 =
 * Changed: the WPZealot page shows its plugin cards without icons, which could appear as empty grey boxes. Nothing about matching, scanning or applying images changes.

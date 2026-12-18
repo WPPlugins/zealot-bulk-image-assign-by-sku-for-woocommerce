@@ -96,7 +96,7 @@ class Wpz_Pis_Queue {
 
 	/** Progress option name. */
 	private static function option( string $run_id ): string {
-		return 'wpz_pis_run_' . $run_id;
+		return self::OPTION_PREFIX . $run_id;
 	}
 
 	public static function get_progress( string $run_id ): array {
@@ -105,6 +105,46 @@ class Wpz_Pis_Queue {
 	}
 
 	private static function put_progress( string $run_id, array $progress ): void {
+		$progress['updated'] = time();
 		update_option( self::option( $run_id ), $progress, false );
+	}
+
+	/**
+	 * Option-name prefix of every progress record, for bulk clean-up.
+	 *
+	 * Clean-up deletes EVERY option that starts with this, so no other option
+	 * may ever be named with it (the retention setting is
+	 * `wpz_pis_history_days` for exactly that reason).
+	 */
+	const OPTION_PREFIX = 'wpz_pis_run_';
+
+	/**
+	 * How long a run may go without progress before it no longer counts as
+	 * applying. Background chunks advance every few minutes on any site with
+	 * traffic; a run silent for this long has stalled (a failed Action
+	 * Scheduler action), and refusing to delete it forever would strand it.
+	 */
+	const STALL_AFTER = HOUR_IN_SECONDS;
+
+	/**
+	 * Is this run still applying?
+	 *
+	 * Deleting a run while chunks are pending would not stick: the next chunk
+	 * snapshots under the same id and the run comes back with half its
+	 * products. Records written before 0.11.0 carry no `updated` stamp and are
+	 * treated as finished, since every one of them is long over.
+	 */
+	public static function is_running( string $run_id ): bool {
+		$p = self::get_progress( $run_id );
+		if ( 'running' !== ( $p['status'] ?? '' ) ) {
+			return false;
+		}
+		$updated = (int) ( $p['updated'] ?? 0 );
+		return $updated > 0 && ( time() - $updated ) < self::STALL_AFTER;
+	}
+
+	/** Drop a run's progress record. */
+	public static function delete_progress( string $run_id ): void {
+		delete_option( self::option( $run_id ) );
 	}
 }

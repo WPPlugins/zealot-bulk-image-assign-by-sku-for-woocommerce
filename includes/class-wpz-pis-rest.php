@@ -73,12 +73,39 @@ class Wpz_Pis_Rest {
 				'permission_callback' => $auth,
 			)
 		);
+		// The run history. GET lists it; DELETE clears it WITHOUT touching any
+		// product, which also removes the ability to undo those runs.
 		register_rest_route(
 			self::NS,
 			'/runs',
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( __CLASS__, 'runs' ),
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( __CLASS__, 'runs' ),
+					'permission_callback' => $auth,
+				),
+				array(
+					'methods'             => 'DELETE',
+					'callback'            => array( __CLASS__, 'delete_all_runs' ),
+					'permission_callback' => $auth,
+				),
+			)
+		);
+		register_rest_route(
+			self::NS,
+			'/runs/(?P<run_id>[A-Za-z0-9\-]{1,64})',
+			array(
+				'methods'             => 'DELETE',
+				'callback'            => array( __CLASS__, 'delete_run' ),
+				'permission_callback' => $auth,
+			)
+		);
+		register_rest_route(
+			self::NS,
+			'/history-days',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'save_history_days' ),
 				'permission_callback' => $auth,
 			)
 		);
@@ -314,10 +341,37 @@ class Wpz_Pis_Rest {
 		$limit = Wpz_Pis_Rollback::RECENT_LIMIT;
 		return rest_ensure_response(
 			array(
-				'runs'  => Wpz_Pis_Rollback::recent_runs( $limit ),
-				'limit' => $limit,
+				'runs'         => Wpz_Pis_Rollback::recent_runs( $limit ),
+				'limit'        => $limit,
+				// The true count, so "Delete all" can name what it removes
+				// rather than the 20 on screen.
+				'total'        => Wpz_Pis_Rollback::count_runs(),
+				'history_days' => Wpz_Pis_Rollback::history_days(),
 			)
 		);
+	}
+
+	/** DELETE /runs/{run_id}: remove one run from the history, keep its images. */
+	public static function delete_run( WP_REST_Request $request ) {
+		$result = Wpz_Pis_Rollback::delete_run( (string) $request->get_param( 'run_id' ) );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		return rest_ensure_response( array( 'deleted' => $result > 0 ) );
+	}
+
+	/** DELETE /runs: remove every run from the history, keep all images. */
+	public static function delete_all_runs() {
+		return rest_ensure_response( Wpz_Pis_Rollback::delete_all() );
+	}
+
+	/** POST /history-days: the "Keep run history for" choice, in days (0 = forever). */
+	public static function save_history_days( WP_REST_Request $request ) {
+		$days = $request->get_param( 'history_days' );
+		if ( ! is_numeric( $days ) || ! Wpz_Pis_Rollback::set_history_days( (int) $days ) ) {
+			return new WP_Error( 'wpz_pis_bad_days', 'history_days must be 0, 30, 90 or 180.', array( 'status' => 400 ) );
+		}
+		return rest_ensure_response( array( 'history_days' => Wpz_Pis_Rollback::history_days() ) );
 	}
 
 	/**

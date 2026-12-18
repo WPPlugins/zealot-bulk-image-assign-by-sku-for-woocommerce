@@ -85,10 +85,12 @@ class Wpz_Pis_Admin {
 			// The watermark logo is chosen with the standard media modal, so the
 			// merchant picks (or uploads) a file instead of pasting a URL.
 			wp_enqueue_media();
+			// React comes from WordPress, not the bundle: wp-element loads
+			// window.React and wp.element (createRoot) before the app.
 			wp_enqueue_script(
 				'wpz-pis-app',
 				WPZ_PIS_PLUGIN_URL . 'assets/app/wpz-pis.js',
-				array(),
+				array( 'wp-element' ),
 				WPZ_PIS_VERSION,
 				true
 			);

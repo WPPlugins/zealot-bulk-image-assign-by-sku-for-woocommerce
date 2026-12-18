@@ -153,7 +153,18 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ product_id }),
     }),
-  runs: () => req<{ runs: RunSummary[]; limit: number }>('/runs'),
+  runs: () =>
+    req<{ runs: RunSummary[]; limit: number; total: number; history_days: number }>('/runs'),
+  // Both deletes leave every product as it is: they only drop the history, and
+  // with it the ability to undo those runs.
+  deleteRun: (runId: string) =>
+    req<{ deleted: boolean }>(`/runs/${encodeURIComponent(runId)}`, { method: 'DELETE' }),
+  deleteAllRuns: () => req<{ runs: number; skipped: number }>('/runs', { method: 'DELETE' }),
+  setHistoryDays: (history_days: number) =>
+    req<{ history_days: number }>('/history-days', {
+      method: 'POST',
+      body: JSON.stringify({ history_days }),
+    }),
   optimize: (attachment_ids: number[], options: ResizeOptions) =>
     req<{ results: OptimizeResult[]; options: ResizeOptions }>('/optimize', {
       method: 'POST',
